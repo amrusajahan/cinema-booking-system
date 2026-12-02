@@ -35,4 +35,5 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Showtime s where s.id = :id")
     Optional<Showtime> findByIdForUpdate(@Param("id") Long id);
+    boolean existsByHallIdAndStartsAt(Long hallId, Instant startsAt);   // derived query -> SELECT EXISTS
 }

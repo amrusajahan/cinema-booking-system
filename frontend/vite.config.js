@@ -6,4 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(),tailwindcss()],
   server: { port: 5173 },
+  test: {
+    environment: 'jsdom',
+    globals: true,                    // lets Testing Library auto-clean up between tests
+    setupFiles: './src/test/setup.js',
+  },
 })

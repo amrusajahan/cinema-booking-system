@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: cinema
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cinema
+    username: postgres
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: validate      # Hibernate verifies the schema; Flyway owns it
+    open-in-view: false       # avoids lazy-loading surprises in controllers (good habit)
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    fail-on-missing-locations: false   # TEMPORARY: no migrations exist yet. Remove in Step 2.
+
+  logging:
+    level:
+      org.hibernate.SQL: DEBUG
+
+server:
+  port: 8080
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173
+  demo-data:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
