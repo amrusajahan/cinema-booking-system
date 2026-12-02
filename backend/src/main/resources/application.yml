@@ -19,6 +19,10 @@ spring:
     enabled: true
     fail-on-missing-locations: false   # TEMPORARY: no migrations exist yet. Remove in Step 2.
 
+  logging:
+    level:
+      org.hibernate.SQL: DEBUG
+
 server:
   port: 8080
 
