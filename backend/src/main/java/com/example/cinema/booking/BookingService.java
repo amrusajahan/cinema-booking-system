@@ -99,4 +99,11 @@ public class BookingService {
 
         return BookingResponse.from(booking);
     }
+
+    @Transactional(readOnly = true)
+    public BookingResponse getBooking(Long id) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking", id));
+        return BookingResponse.from(booking);   // lazy associations load inside this transaction
+    }
 }
