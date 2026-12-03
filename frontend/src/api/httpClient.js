@@ -1,4 +1,12 @@
+import { getToken } from '../auth/tokenStore';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+
+// AuthContext registers a function here that logs the user out.
+let unauthorizedHandler = null;
+export const setUnauthorizedHandler = (fn) => {
+    unauthorizedHandler = fn;
+};
 
 export class ApiError extends Error {
     constructor({ status, code, message, fieldErrors, seatIds }) {
@@ -13,16 +21,27 @@ export class ApiError extends Error {
     get isConflict() {
         return this.status === 409;
     }
+
+    get isUnauthorized() {
+        return this.status === 401;
+    }
 }
 
-export async function request(path, { method = 'GET', body, signal } = {}) {
+export async function request(path, { method = 'GET', body, signal, auth = false } = {}) {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (auth) {
+        const token = getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
     let response;
     try {
         response = await fetch(`${BASE_URL}${path}`, {
             method,
             signal,
             // A JSON Content-Type is what makes the browser send a CORS preflight (OPTIONS) first.
-            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            headers: Object.keys(headers).length ? headers : undefined,
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch (err) {
@@ -41,6 +60,12 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
         } catch {
             /* the body wasn't JSON; fall through to the generic message */
         }
+
+        // An authenticated call was refused as unauthenticated: the token expired or is invalid.
+        if (auth && response.status === 401) {
+            unauthorizedHandler?.();
+        }
+
         throw new ApiError({
             status: response.status,
             code: payload?.code ?? 'UNKNOWN_ERROR',
@@ -50,5 +75,6 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
         });
     }
 
+    if (response.status === 204) return null;
     return response.json();
 }

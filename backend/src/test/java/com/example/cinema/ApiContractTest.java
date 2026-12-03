@@ -2,6 +2,7 @@ package com.example.cinema;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,7 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.cinema.auth.*;
 import com.example.cinema.booking.*;
+import com.example.cinema.common.CorsConfig;
 import com.example.cinema.common.ResourceNotFoundException;
 import com.example.cinema.showtime.ShowtimeService;
 import java.math.BigDecimal;
@@ -18,11 +21,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
+@Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
 class ApiContractTest {
 
     @Autowired MockMvc mockMvc;
@@ -30,6 +38,8 @@ class ApiContractTest {
     @MockitoBean BookingService bookingService;
     @MockitoBean SeatMapService seatMapService;
     @MockitoBean ShowtimeService showtimeService;
+    @MockitoBean AuthService authService;      // AuthController is now part of the web layer
+    @MockitoBean JwtDecoder jwtDecoder;        // required by the resource-server config; unused here
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -109,14 +119,14 @@ class ApiContractTest {
     }
 
     @Test
-    void unknownUrl_is404NotA500() throws Exception {
+    void unknownUrl_anonymous_is404NotA500() throws Exception {
         mockMvc.perform(get("/api/nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("REQUEST_ERROR"));
     }
 
     @Test
-    void unexpectedException_returnsGeneric500WithoutLeakingDetails() throws Exception {
+    void unexpectedException_onBooking_returnsGeneric500WithoutLeakingDetails() throws Exception {
         given(bookingService.getBooking(1L)).willThrow(new IllegalStateException("secret SQL detail"));
 
         mockMvc.perform(get("/api/bookings/1"))
@@ -152,5 +162,66 @@ class ApiContractTest {
                         .header("Origin", "http://evil.example")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unknownUrl_authenticated_is404NotA500() throws Exception {
+        // deny-by-default means anonymous callers get 401 first, so authenticate to reach the 404
+        mockMvc.perform(get("/api/nope").with(jwt()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("REQUEST_ERROR"));
+    }
+
+    @Test
+    void unexpectedException_onSeatMap_returnsGeneric500WithoutLeakingDetails() throws Exception {
+        // moved to a public endpoint, since /api/bookings/{id} is now admin-only
+        given(seatMapService.getSeatMap(1L)).willThrow(new IllegalStateException("secret SQL detail"));
+
+        mockMvc.perform(get("/api/showtimes/1/seats"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("secret"))));
+    }
+
+    @Test
+    void adminEndpoint_withoutToken_returns401WithJsonBody() throws Exception {
+        mockMvc.perform(get("/api/bookings/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void adminEndpoint_withNonAdminToken_returns403() throws Exception {
+        mockMvc.perform(get("/api/bookings/1").with(jwt()))   // authenticated, but no ROLE_ADMIN
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void adminEndpoint_withAdminRole_reachesTheController() throws Exception {
+        given(bookingService.getBooking(1L)).willThrow(new ResourceNotFoundException("Booking", 1L));
+
+        mockMvc.perform(get("/api/bookings/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isNotFound());            // 404 proves we got past security
+    }
+
+    @Test
+    void login_withBadCredentials_returns401() throws Exception {
+        given(authService.login(any(), any())).willThrow(new BadCredentialsException("bad"));
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+    }
+
+    @Test
+    void login_withBlankFields_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 }

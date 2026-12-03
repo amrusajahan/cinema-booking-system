@@ -18,8 +18,8 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")              // only the API, not actuator
                 .allowedOrigins(allowedOrigins)     // an explicit list, never "*" for real apps
-                .allowedMethods("GET", "POST", "OPTIONS")
-                .allowedHeaders("*")                // includes Content-Type for JSON bodies
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("Authorization", "Content-Type")   // listed explicitly, not "*"
                 .maxAge(3600);                      // browser may cache the preflight answer for 1 hour
     }
 }

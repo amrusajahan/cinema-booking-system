@@ -27,10 +27,11 @@ server:
   port: 8080
 
 app:
-  cors:
-    allowed-origins: http://localhost:5173
   demo-data:
     enabled: true
+  admin:
+    username: admin
+    password: "ChangeMe-123!"
 
 management:
   endpoints:

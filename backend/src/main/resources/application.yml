@@ -31,6 +31,13 @@ app:
     allowed-origins: http://localhost:5173
   demo-data:
     enabled: false
+  security:
+    # DEV DEFAULT ONLY. In production set the JWT_SECRET environment variable to a long random value.
+    jwt-secret: ${JWT_SECRET:dev-only-secret-please-change-me-0123456789}
+    jwt-ttl-minutes: 60
+  admin:
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
 
 management:
   endpoints:

@@ -80,4 +80,13 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ApiError> respond(ApiError body) {
         return ResponseEntity.status(body.status()).body(body);
     }
+
+    // Thrown by AuthenticationManager during login (bad password, unknown user, disabled account).
+    // One generic message for all of them, so attackers can't discover which usernames exist.
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthentication(
+            org.springframework.security.core.AuthenticationException ex, HttpServletRequest req) {
+        return respond(ApiError.of(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
+                "Invalid username or password.", req.getRequestURI()));
+    }
 }
