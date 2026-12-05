@@ -19,4 +19,6 @@ public class Hall {
 
     public Long getId() { return id; }
     public String getName() { return name; }
+
+    public void rename(String name) { this.name = name; }
 }

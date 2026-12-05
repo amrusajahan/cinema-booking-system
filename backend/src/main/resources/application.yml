@@ -38,6 +38,8 @@ app:
   admin:
     username: ${ADMIN_USERNAME:}
     password: ${ADMIN_PASSWORD:}
+  pricing:
+    premium-surcharge: 4.00
 
 management:
   endpoints:

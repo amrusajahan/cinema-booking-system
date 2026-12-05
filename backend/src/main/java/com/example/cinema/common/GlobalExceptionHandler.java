@@ -89,4 +89,25 @@ public class GlobalExceptionHandler {
         return respond(ApiError.of(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
                 "Invalid username or password.", req.getRequestURI()));
     }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> handleConflict(ConflictException ex, HttpServletRequest req) {
+        // Unlike SEAT_UNAVAILABLE, these messages are written for humans, so we pass them through.
+        return respond(ApiError.of(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), req.getRequestURI()));
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> handleBadRequest(BadRequestException ex, HttpServletRequest req) {
+        return respond(ApiError.of(HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage(), req.getRequestURI()));
+    }
+
+    // Safety net: a database constraint fired that the service didn't pre-check
+    // (e.g. two admins racing). Never echo the SQL error to the client.
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleIntegrity(
+            org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest req) {
+        log.warn("Data integrity violation on {}", req.getRequestURI(), ex);
+        return respond(ApiError.of(HttpStatus.CONFLICT, "DATA_CONFLICT",
+                "This change conflicts with existing data. Refresh and try again.", req.getRequestURI()));
+    }
 }

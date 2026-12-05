@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 @Service
 public class SeatMapService {
@@ -22,7 +23,7 @@ public class SeatMapService {
     public SeatMapService(ShowtimeRepository showtimeRepository,
                           SeatRepository seatRepository,
                           BookingSeatRepository bookingSeatRepository,
-                          PricingPolicy pricingPolicy) {
+                          @Qualifier("tieredPricePolicy") PricingPolicy pricingPolicy) {
         this.showtimeRepository = showtimeRepository;
         this.seatRepository = seatRepository;
         this.bookingSeatRepository = bookingSeatRepository;

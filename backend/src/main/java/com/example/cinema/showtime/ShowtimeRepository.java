@@ -36,4 +36,12 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
     @Query("select s from Showtime s where s.id = :id")
     Optional<Showtime> findByIdForUpdate(@Param("id") Long id);
     boolean existsByHallIdAndStartsAt(Long hallId, Instant startsAt);   // derived query -> SELECT EXISTS
+
+    long countByMovieId(Long movieId);
+
+    boolean existsByHallId(Long hallId);
+
+    // One query: which halls have at least one showtime? Avoids a count query per hall.
+    @Query("select distinct s.hall.id from Showtime s")
+    List<Long> findHallIdsWithShowtimes();
 }

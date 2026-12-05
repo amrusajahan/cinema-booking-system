@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import {ToastProvider} from "./Toast.jsx";
 
 const NAV = [
     { to: '/admin', label: 'Dashboard', icon: '📊', end: true },
@@ -51,7 +52,7 @@ export default function AdminLayout() {
                     <nav className="flex gap-1 overflow-x-auto px-3 pb-3"><NavItems /></nav>
                 </header>
 
-                <main className="p-4 sm:p-8"><Outlet /></main>
+                <main className="p-4 sm:p-8"><ToastProvider><Outlet /></ToastProvider></main>
             </div>
         </div>
     );

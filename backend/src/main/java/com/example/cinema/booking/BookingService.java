@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 @Service   // business-logic bean; Spring creates one shared instance
 public class BookingService {
@@ -32,7 +33,7 @@ public class BookingService {
                           SeatRepository seatRepository,
                           BookingRepository bookingRepository,
                           BookingSeatRepository bookingSeatRepository,
-                          PricingPolicy pricingPolicy) {
+                          @Qualifier("tieredPricePolicy") PricingPolicy pricingPolicy) {
         this.showtimeRepository = showtimeRepository;
         this.seatRepository = seatRepository;
         this.bookingRepository = bookingRepository;

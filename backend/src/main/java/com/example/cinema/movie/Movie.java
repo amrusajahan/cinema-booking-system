@@ -30,4 +30,10 @@ public class Movie {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public int getDurationMinutes() { return durationMinutes; }
+
+    public void update(String title, String description, int durationMinutes) {
+        this.title = title;
+        this.description = description;
+        this.durationMinutes = durationMinutes;
+    }
 }

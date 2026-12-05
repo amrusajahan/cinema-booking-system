@@ -38,4 +38,6 @@ public class Seat {
     public String getRowLabel() { return rowLabel; }
     public int getSeatNumber() { return seatNumber; }
     public SeatType getSeatType() { return seatType; }
+
+    public void changeType(SeatType seatType) { this.seatType = seatType; }
 }

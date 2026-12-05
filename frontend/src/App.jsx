@@ -7,6 +7,8 @@ import DashboardPage from './pages/admin/DashboardPage';
 import LoginPage from './pages/admin/LoginPage';
 import SeatSelectionPage from './pages/SeatSelectionPage';
 import ShowtimesPage from './pages/ShowtimesPage';
+import HallsPage from './pages/admin/HallsPage';
+import MoviesPage from './pages/admin/MoviesPage';
 
 export default function App() {
     return (
@@ -23,9 +25,9 @@ export default function App() {
                 <Route element={<AdminLayout />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="bookings" element={<ComingSoon title="Bookings" step={11} />} />
-                    <Route path="movies" element={<ComingSoon title="Movies" step={9} />} />
-                    <Route path="halls" element={<ComingSoon title="Halls & seats" step={9} />} />
                     <Route path="showtimes" element={<ComingSoon title="Showtimes" step={10} />} />
+                    <Route path="movies" element={<MoviesPage />} />
+                    <Route path="halls" element={<HallsPage />} />
                 </Route>
             </Route>
         </Routes>

@@ -58,6 +58,9 @@ export default function SeatGrid({ seats, selectedIds, highlightedIds, onToggle 
                 <LegendItem className="border-slate-500 bg-slate-600" label="Available" />
                 <LegendItem className="border-amber-300 bg-amber-400" label="Selected" />
                 <LegendItem className="border-slate-800 bg-slate-800" label="Taken" />
+                {seats.some((s) => s.type === 'PREMIUM') && (
+                    <LegendItem className="border-violet-400 bg-violet-600" label="Premium" />
+                )}
             </div>
         </div>
     );

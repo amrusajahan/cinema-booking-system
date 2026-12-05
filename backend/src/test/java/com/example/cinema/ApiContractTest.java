@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 import com.example.cinema.auth.*;
 import com.example.cinema.booking.*;
@@ -28,6 +29,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.example.cinema.movie.AdminMovieService;
+import com.example.cinema.hall.AdminHallService;
+import com.example.cinema.common.ConflictException;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
 @Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
@@ -40,6 +44,8 @@ class ApiContractTest {
     @MockitoBean ShowtimeService showtimeService;
     @MockitoBean AuthService authService;      // AuthController is now part of the web layer
     @MockitoBean JwtDecoder jwtDecoder;        // required by the resource-server config; unused here
+    @MockitoBean AdminMovieService adminMovieService;
+    @MockitoBean AdminHallService adminHallService;
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -223,5 +229,23 @@ class ApiContractTest {
                         .content("{\"username\":\"\",\"password\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void adminCatalogEndpoints_requireTheAdminRole() throws Exception {
+        mockMvc.perform(get("/api/admin/movies")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/halls").with(jwt())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void conflictException_returns409WithItsOwnCode() throws Exception {
+        org.mockito.Mockito.doThrow(new ConflictException("MOVIE_IN_USE", "Remove its showtimes first."))
+                .when(adminMovieService).delete(1L);
+
+        mockMvc.perform(delete("/api/admin/movies/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MOVIE_IN_USE"))
+                .andExpect(jsonPath("$.message").value("Remove its showtimes first."));
     }
 }
