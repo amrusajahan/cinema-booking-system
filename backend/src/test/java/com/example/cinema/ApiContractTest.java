@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.example.cinema.movie.AdminMovieService;
 import com.example.cinema.hall.AdminHallService;
 import com.example.cinema.common.ConflictException;
+import com.example.cinema.showtime.AdminShowtimeService;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
 @Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
@@ -46,6 +47,7 @@ class ApiContractTest {
     @MockitoBean JwtDecoder jwtDecoder;        // required by the resource-server config; unused here
     @MockitoBean AdminMovieService adminMovieService;
     @MockitoBean AdminHallService adminHallService;
+    @MockitoBean AdminShowtimeService adminShowtimeService;
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -247,5 +249,32 @@ class ApiContractTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MOVIE_IN_USE"))
                 .andExpect(jsonPath("$.message").value("Remove its showtimes first."));
+    }
+
+    @Test
+    void showtimeOverlap_returns409WithItsCode() throws Exception {
+        given(adminShowtimeService.create(any()))
+                .willThrow(new ConflictException("SHOWTIME_OVERLAP", "“X” already occupies Hall 1 at that time."));
+
+        mockMvc.perform(post("/api/admin/showtimes")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"movieId":1,"hallId":1,"startsAt":"2999-01-01T10:00:00Z","basePrice":12.50}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SHOWTIME_OVERLAP"));
+    }
+
+    @Test
+    void showtimeInThePast_failsValidationOnTheStartsAtField() throws Exception {
+        mockMvc.perform(post("/api/admin/showtimes")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"movieId":1,"hallId":1,"startsAt":"2020-01-01T10:00:00Z","basePrice":12.50}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.startsAt").exists());
     }
 }

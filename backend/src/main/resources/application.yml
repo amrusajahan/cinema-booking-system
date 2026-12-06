@@ -40,6 +40,8 @@ app:
     password: ${ADMIN_PASSWORD:}
   pricing:
     premium-surcharge: 4.00
+  scheduling:
+    cleaning-buffer-minutes: 15
 
 management:
   endpoints:

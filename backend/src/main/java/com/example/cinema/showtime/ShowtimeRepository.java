@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.Collection;
 
 public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
 
@@ -44,4 +45,49 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
     // One query: which halls have at least one showtime? Avoids a count query per hall.
     @Query("select distinct s.hall.id from Showtime s")
     List<Long> findHallIdsWithShowtimes();
+
+    interface BookedSeatCount {          // projection: receives the aliased columns below
+        Long getShowtimeId();
+        long getSeats();
+    }
+
+    // Everything that hasn't finished by :from (use Instant.EPOCH for "all of history")
+    @Query("""
+            select s from Showtime s
+            join fetch s.movie
+            join fetch s.hall
+            where s.endsAt > :from
+            order by s.startsAt
+            """)
+    List<Showtime> findEndingAfter(@Param("from") Instant from);
+
+    // Two time ranges overlap when each starts before the other ends. Back-to-back does NOT overlap.
+    @Query("""
+            select s from Showtime s
+            join fetch s.movie
+            where s.hall.id = :hallId
+              and s.startsAt < :endsAt
+              and s.endsAt > :startsAt
+              and s.id <> :excludeId
+            order by s.startsAt
+            """)
+    List<Showtime> findOverlapping(@Param("hallId") Long hallId,
+                                   @Param("startsAt") Instant startsAt,
+                                   @Param("endsAt") Instant endsAt,
+                                   @Param("excludeId") Long excludeId);   // pass -1L when creating
+
+    // JPQL names entities, so no Java import from the booking package is needed.
+    @Query("""
+            select bs.showtime.id as showtimeId, count(bs) as seats
+            from BookingSeat bs
+            where bs.showtime.id in :ids
+            group by bs.showtime.id
+            """)
+    List<BookedSeatCount> countBookedSeats(@Param("ids") Collection<Long> ids);
+
+    @Query("select count(bs) from BookingSeat bs where bs.showtime.id = :id")
+    long countBookedSeatsFor(@Param("id") Long id);
+
+    @Query("select count(b) from Booking b where b.showtime.id = :id")
+    long countBookings(@Param("id") Long id);
 }

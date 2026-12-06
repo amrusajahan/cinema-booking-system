@@ -17,6 +17,7 @@ import com.example.cinema.hall.SeatType;
 import com.example.cinema.showtime.Showtime;
 import com.example.cinema.showtime.ShowtimeRepository;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -47,7 +48,8 @@ class BookingServiceTest {
         service = new BookingService(showtimeRepository, seatRepository,
                 bookingRepository, bookingSeatRepository, pricingPolicy);
         hall = withId(new Hall("Hall 1"), 1L);
-        showtime = withId(new Showtime(null, hall, Instant.now().plus(1, ChronoUnit.DAYS),
+        Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
+        showtime = withId(new Showtime(null, hall, start, start.plus(3, ChronoUnit.HOURS),
                 new BigDecimal("12.50")), 100L);
     }
 
@@ -61,7 +63,9 @@ class BookingServiceTest {
 
     @Test
     void showtimeThatAlreadyStarted_isRejected() {
-        Showtime past = withId(new Showtime(null, hall, Instant.now().minusSeconds(60),
+        Instant pastStart = Instant.now().minusSeconds(60);
+        Instant started = Instant.now().minusSeconds(60);
+        Showtime past = withId(new Showtime(null, hall, started, started.plusSeconds(7200),
                 new BigDecimal("12.50")), 100L);
         when(showtimeRepository.findByIdForUpdate(100L)).thenReturn(java.util.Optional.of(past));
 
@@ -155,6 +159,10 @@ class BookingServiceTest {
     }
 
     // ---- helpers ----
+    private Showtime showtime(Hall h, Instant startsAt, BigDecimal basePrice) {
+        return new Showtime(null, h, startsAt, startsAt.plus(Duration.ofHours(2)), basePrice);
+    }
+
     private CreateBookingCommand cmd(List<Long> seatIds) {
         return new CreateBookingCommand(100L, "Ana", "ana@example.com", seatIds);
     }

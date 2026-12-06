@@ -30,12 +30,26 @@ public class Showtime {
 
     protected Showtime() { }
 
-    public Showtime(Movie movie, Hall hall, Instant startsAt, BigDecimal basePrice) {
+    @Column(name = "ends_at", nullable = false)
+    private Instant endsAt;
+
+    public Showtime(Movie movie, Hall hall, Instant startsAt, Instant endsAt, BigDecimal basePrice) {
         this.movie = movie;
         this.hall = hall;
         this.startsAt = startsAt;
+        this.endsAt = endsAt;
         this.basePrice = basePrice;
     }
+
+    public void reschedule(Movie movie, Hall hall, Instant startsAt, Instant endsAt, BigDecimal basePrice) {
+        this.movie = movie;
+        this.hall = hall;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.basePrice = basePrice;
+    }
+
+    public Instant getEndsAt() { return endsAt; }
 
     public Long getId() { return id; }
     public Movie getMovie() { return movie; }

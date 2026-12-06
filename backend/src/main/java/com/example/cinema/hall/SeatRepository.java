@@ -21,4 +21,17 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Seat s where s.hall.id = :hallId")
     void deleteAllByHallId(@Param("hallId") Long hallId);
+
+    interface HallSeatCount {
+        Long getHallId();
+        long getSeats();
+    }
+
+    @Query("""
+            select s.hall.id as hallId, count(s) as seats
+            from Seat s where s.hall.id in :hallIds group by s.hall.id
+            """)
+    List<HallSeatCount> countByHall(@Param("hallIds") Collection<Long> hallIds);
+
+    long countByHallId(Long hallId);
 }

@@ -9,6 +9,7 @@ import SeatSelectionPage from './pages/SeatSelectionPage';
 import ShowtimesPage from './pages/ShowtimesPage';
 import HallsPage from './pages/admin/HallsPage';
 import MoviesPage from './pages/admin/MoviesPage';
+import AdminShowtimesPage from './pages/admin/AdminShowtimesPage';
 
 export default function App() {
     return (
@@ -25,7 +26,7 @@ export default function App() {
                 <Route element={<AdminLayout />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="bookings" element={<ComingSoon title="Bookings" step={11} />} />
-                    <Route path="showtimes" element={<ComingSoon title="Showtimes" step={10} />} />
+                    <Route path="showtimes" element={<AdminShowtimesPage />} />
                     <Route path="movies" element={<MoviesPage />} />
                     <Route path="halls" element={<HallsPage />} />
                 </Route>
