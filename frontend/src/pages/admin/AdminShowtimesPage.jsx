@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { deleteShowtime, listAllShowtimes, listUpcomingShowtimes } from '../../api/adminShowtimesApi';
 import { listHalls } from '../../api/adminHallsApi';
 import { listMovies } from '../../api/adminMoviesApi';
@@ -120,7 +121,10 @@ export default function AdminShowtimesPage() {
 
                                         <div className="w-36">
                                             <div className="mb-1 flex justify-between text-xs text-slate-400">
-                                                <span>{st.bookedSeats} / {st.totalSeats} seats</span><span>{pct}%</span>
+                                                <Link to={`/admin/bookings?showtimeId=${st.id}`} className="hover:text-amber-300 hover:underline">
+                                                    {st.bookedSeats} / {st.totalSeats} seats
+                                                </Link>
+                                                <span>{pct}%</span>
                                             </div>
                                             <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"
                                                  role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}

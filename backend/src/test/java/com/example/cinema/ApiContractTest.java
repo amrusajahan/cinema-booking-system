@@ -33,6 +33,7 @@ import com.example.cinema.movie.AdminMovieService;
 import com.example.cinema.hall.AdminHallService;
 import com.example.cinema.common.ConflictException;
 import com.example.cinema.showtime.AdminShowtimeService;
+import com.example.cinema.booking.AdminBookingService;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
 @Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
@@ -48,6 +49,7 @@ class ApiContractTest {
     @MockitoBean AdminMovieService adminMovieService;
     @MockitoBean AdminHallService adminHallService;
     @MockitoBean AdminShowtimeService adminShowtimeService;
+    @MockitoBean AdminBookingService adminBookingService;
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -276,5 +278,30 @@ class ApiContractTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.startsAt").exists());
+    }
+
+    @Test
+    void adminBookingEndpoints_requireTheAdminRole() throws Exception {
+        mockMvc.perform(get("/api/admin/bookings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/bookings/1/cancel").with(jwt())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unknownStatusFilter_returns400() throws Exception {
+        mockMvc.perform(get("/api/admin/bookings?status=NOPE")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void cancellingTwice_returns409WithItsCode() throws Exception {
+        given(adminBookingService.cancel(1L))
+                .willThrow(new ConflictException("BOOKING_ALREADY_CANCELLED", "This booking was already cancelled."));
+
+        mockMvc.perform(post("/api/admin/bookings/1/cancel")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BOOKING_ALREADY_CANCELLED"));
     }
 }

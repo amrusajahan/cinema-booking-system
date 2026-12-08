@@ -80,12 +80,12 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
     @Query("""
             select bs.showtime.id as showtimeId, count(bs) as seats
             from BookingSeat bs
-            where bs.showtime.id in :ids
+            where bs.showtime.id in :ids and bs.releasedAt is null
             group by bs.showtime.id
             """)
     List<BookedSeatCount> countBookedSeats(@Param("ids") Collection<Long> ids);
 
-    @Query("select count(bs) from BookingSeat bs where bs.showtime.id = :id")
+    @Query("select count(bs) from BookingSeat bs where bs.showtime.id = :id and bs.releasedAt is null")
     long countBookedSeatsFor(@Param("id") Long id);
 
     @Query("select count(b) from Booking b where b.showtime.id = :id")

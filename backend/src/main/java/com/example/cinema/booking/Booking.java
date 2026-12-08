@@ -63,4 +63,16 @@ public class Booking {
     public BigDecimal getTotalAmount() { return totalAmount; }
     public Instant getCreatedAt() { return createdAt; }
     public List<BookingSeat> getSeats() { return seats; }
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    /** Cancels the booking and frees every seat it held. totalAmount stays as the record of what was charged. */
+    public void cancel(Instant when) {
+        this.status = BookingStatus.CANCELLED;
+        this.cancelledAt = when;
+        seats.forEach(line -> line.release(when));
+    }
+
+    public Instant getCancelledAt() { return cancelledAt; }
 }

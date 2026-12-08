@@ -8,3 +8,6 @@ export const formatTime = (iso) => timeFmt.format(new Date(iso));
 export const formatMoney = (amount) => moneyFmt.format(amount);
 
 export const seatLabel = (seat) => `${seat.rowLabel}${seat.seatNumber}`;
+
+const dateTimeFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+export const formatDateTime = (iso) => dateTimeFmt.format(new Date(iso));

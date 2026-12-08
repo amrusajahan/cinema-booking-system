@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isoToLocalInput, localDayKey, localInputToIso, toLocalInputValue } from './datetime';
+import {
+    isoToLocalInput,
+    localDayEndExclusiveIso,
+    localDayKey,
+    localDayStartIso,
+    localInputToIso,
+    toLocalInputValue
+} from './datetime';
 
 describe('datetime helpers', () => {
     it('formats a local Date as a datetime-local value, using local getters', () => {
@@ -23,5 +30,11 @@ describe('datetime helpers', () => {
     it('groups by the local calendar day', () => {
         const lateEvening = new Date(2026, 11, 6, 23, 30).toISOString();
         expect(localDayKey(lateEvening)).toBe('2026-12-06');
+    });
+
+    it('turns a local calendar day into a half-open UTC range', () => {
+        expect(localDayStartIso('2026-12-06')).toBe(new Date(2026, 11, 6).toISOString());
+        expect(localDayEndExclusiveIso('2026-12-06')).toBe(new Date(2026, 11, 7).toISOString());
+        expect(localDayEndExclusiveIso('2026-12-31')).toBe(new Date(2027, 0, 1).toISOString());
     });
 });

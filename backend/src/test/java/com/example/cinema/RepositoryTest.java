@@ -112,4 +112,19 @@ class RepositoryTest {
         bookingRepository.flush();                          // run the INSERTs now
         return saved;
     }
+
+    @Test
+    void releasedSeatsAreFreeAgain_butTheDatabaseStillBlocksTwoActiveHolds() {
+        Showtime showtime = showtimeRepository.findAll().get(0);
+        Seat seat = seatRepository.findAll().get(0);
+
+        Booking first = saveBooking(showtime, "Ana", seat);
+        first.cancel(Instant.now());
+        bookingRepository.flush();
+        assertThat(bookingSeatRepository.findBookedSeatIds(showtime.getId())).isEmpty();
+
+        saveBooking(showtime, "Ben", seat);   // allowed: the first hold was released
+        assertThatThrownBy(() -> saveBooking(showtime, "Cy", seat))   // not allowed: Ben's hold is active
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

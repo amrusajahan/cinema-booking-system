@@ -28,6 +28,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import com.example.cinema.booking.AdminBookingService;
+import com.example.cinema.booking.BookingResponse;
 
 @SpringBootTest
 @Testcontainers
@@ -42,6 +44,7 @@ class BookingConcurrencyTest {
     @Autowired SeatRepository seatRepository;
     @Autowired BookingRepository bookingRepository;
     @Autowired BookingSeatRepository bookingSeatRepository;
+    @Autowired AdminBookingService adminBookingService;
 
     Long showtimeId;
     List<Long> seatIds;
@@ -102,6 +105,24 @@ class BookingConcurrencyTest {
 
         assertThat(results).containsOnly(true);
         assertThat(bookingSeatRepository.findBookedSeatIds(showtimeId)).hasSize(2);
+    }
+
+    @Test
+    void afterACancellation_tenUsersFightForTheReleasedSeat_exactlyOneWins() throws Exception {
+        Long seat = seatIds.get(0);
+        BookingResponse original = bookingService.createBooking(
+                new CreateBookingCommand(showtimeId, "Original", "orig@example.com", List.of(seat)));
+        adminBookingService.cancel(original.id());
+        assertThat(bookingSeatRepository.findBookedSeatIds(showtimeId)).isEmpty();
+
+        List<Boolean> results = runConcurrently(10, i -> () -> {
+            bookingService.createBooking(new CreateBookingCommand(
+                    showtimeId, "User" + i, "user" + i + "@example.com", List.of(seat)));
+            return true;
+        });
+
+        assertThat(results.stream().filter(r -> r).count()).isEqualTo(1);
+        assertThat(bookingSeatRepository.findBookedSeatIds(showtimeId)).containsExactly(seat);
     }
 
     /**

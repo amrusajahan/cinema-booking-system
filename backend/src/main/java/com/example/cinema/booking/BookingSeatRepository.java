@@ -8,16 +8,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface BookingSeatRepository extends JpaRepository<BookingSeat, Long> {
 
-    // Powers the seat map: which seats are taken for this showtime?
-    // Returns only IDs (not entities), which is cheaper and all we need.
-    @Query("select bs.seat.id from BookingSeat bs where bs.showtime.id = :showtimeId")
-    List<Long> findBookedSeatIds(@Param("showtimeId") Long showtimeId);
-
-    // Powers friendly conflict messages: of the seats the user wants, which are already taken?
     @Query("""
             select bs.seat.id from BookingSeat bs
-            where bs.showtime.id = :showtimeId and bs.seat.id in :seatIds
+            where bs.showtime.id = :showtimeId and bs.releasedAt is null
+            """)
+    List<Long> findBookedSeatIds(@Param("showtimeId") Long showtimeId);
+
+    @Query("""
+            select bs.seat.id from BookingSeat bs
+            where bs.showtime.id = :showtimeId and bs.seat.id in :seatIds and bs.releasedAt is null
             """)
     List<Long> findBookedSeatIdsAmong(@Param("showtimeId") Long showtimeId,
                                       @Param("seatIds") Collection<Long> seatIds);
+
+    // NEW: the seat lines (with their seats) for one page of bookings, in a single query
+    @Query("select bs from BookingSeat bs join fetch bs.seat where bs.booking.id in :bookingIds")
+    List<BookingSeat> findLinesWithSeats(@Param("bookingIds") Collection<Long> bookingIds);
 }

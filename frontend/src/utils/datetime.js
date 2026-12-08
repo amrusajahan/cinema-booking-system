@@ -17,3 +17,16 @@ export const isoToLocalInput = (iso) => toLocalInputValue(new Date(iso));
 
 // "2026-12-06": groups showtimes by the admin's local calendar day
 export const localDayKey = (iso) => isoToLocalInput(iso).slice(0, 10);
+
+// "2026-12-06" (a local calendar day) -> the instant that day STARTS, in the viewer's timezone
+export function localDayStartIso(day) {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y, m - 1, d).toISOString();
+}
+
+// ...and the instant the NEXT day starts: an exclusive upper bound, so the whole chosen day is included.
+// (new Date handles month overflow: day 32 becomes the 1st of next month.)
+export function localDayEndExclusiveIso(day) {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y, m - 1, d + 1).toISOString();
+}

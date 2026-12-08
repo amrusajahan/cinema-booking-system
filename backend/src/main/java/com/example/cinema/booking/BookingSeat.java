@@ -4,6 +4,7 @@ import com.example.cinema.hall.Seat;
 import com.example.cinema.showtime.Showtime;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
 @Table(name = "booking_seats")
@@ -43,4 +44,11 @@ public class BookingSeat {
     public Showtime getShowtime() { return showtime; }
     public Seat getSeat() { return seat; }
     public BigDecimal getPrice() { return price; }
+
+    @Column(name = "released_at")
+    private Instant releasedAt;
+
+    public void release(Instant when) { this.releasedAt = when; }
+    public boolean isReleased() { return releasedAt != null; }
+    public Instant getReleasedAt() { return releasedAt; }
 }
