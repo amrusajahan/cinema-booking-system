@@ -34,6 +34,8 @@ import com.example.cinema.hall.AdminHallService;
 import com.example.cinema.common.ConflictException;
 import com.example.cinema.showtime.AdminShowtimeService;
 import com.example.cinema.booking.AdminBookingService;
+import com.example.cinema.dashboard.DashboardService;
+import com.example.cinema.common.BadRequestException;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
 @Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
@@ -50,6 +52,7 @@ class ApiContractTest {
     @MockitoBean AdminHallService adminHallService;
     @MockitoBean AdminShowtimeService adminShowtimeService;
     @MockitoBean AdminBookingService adminBookingService;
+    @MockitoBean DashboardService dashboardService;   // import com.example.cinema.dashboard.DashboardService
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -303,5 +306,22 @@ class ApiContractTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BOOKING_ALREADY_CANCELLED"));
+    }
+
+    @Test
+    void dashboard_requiresTheAdminRole() throws Exception {
+        mockMvc.perform(get("/api/admin/dashboard")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/dashboard").with(jwt())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void dashboard_badInput_returns400() throws Exception {
+        given(dashboardService.get("Mars/Olympus", 14))
+                .willThrow(new BadRequestException("zone must be an IANA time zone such as Asia/Colombo"));
+
+        mockMvc.perform(get("/api/admin/dashboard?zone=Mars/Olympus")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 }

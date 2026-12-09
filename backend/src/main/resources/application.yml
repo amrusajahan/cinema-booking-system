@@ -23,6 +23,11 @@ spring:
     level:
       org.hibernate.SQL: DEBUG
 
+  cache:
+    cache-names: dashboard
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=15s
+
 server:
   port: 8080
 

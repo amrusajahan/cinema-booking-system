@@ -42,11 +42,20 @@ public class AdminShowtimeService {
 
     @Transactional(readOnly = true)
     public List<AdminShowtimeResponse> list(boolean includePast) {
-        List<Showtime> found = showtimeRepository.findEndingAfter(includePast ? Instant.EPOCH : Instant.now());
+        return withOccupancy(showtimeRepository.findEndingAfter(includePast ? Instant.EPOCH : Instant.now()));
+    }
+
+    /** Shows that start strictly inside (from, to). Used by the dashboard. */
+    @Transactional(readOnly = true)
+    public List<AdminShowtimeResponse> listStartingBetween(Instant from, Instant to) {
+        return withOccupancy(showtimeRepository.findStartingBetween(from, to));
+    }
+
+    private List<AdminShowtimeResponse> withOccupancy(List<Showtime> found) {
         if (found.isEmpty()) {
             return List.of();
         }
-        // Two aggregate queries for the whole page (no N+1).
+        // Two aggregate queries for the whole list (no N+1).
         Map<Long, Long> booked = showtimeRepository
                 .countBookedSeats(found.stream().map(Showtime::getId).toList()).stream()
                 .collect(Collectors.toMap(ShowtimeRepository.BookedSeatCount::getShowtimeId,

@@ -30,3 +30,6 @@ export function localDayEndExclusiveIso(day) {
     const [y, m, d] = day.split('-').map(Number);
     return new Date(y, m - 1, d + 1).toISOString();
 }
+
+// The viewer's IANA zone, e.g. "Asia/Colombo". The server groups sales into calendar days in this zone.
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

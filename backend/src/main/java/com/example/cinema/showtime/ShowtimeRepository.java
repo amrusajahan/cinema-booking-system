@@ -10,6 +10,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import org.springframework.data.domain.Pageable;
+
 public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
 
     // Upcoming showtimes with movie + hall loaded in ONE query (no N+1, no lazy errors)
@@ -90,4 +94,13 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
 
     @Query("select count(b) from Booking b where b.showtime.id = :id")
     long countBookings(@Param("id") Long id);
+
+    @Query("""
+            select s from Showtime s
+            join fetch s.movie
+            join fetch s.hall
+            where s.startsAt > :from and s.startsAt < :to
+            order by s.startsAt
+            """)
+    List<Showtime> findStartingBetween(@Param("from") Instant from, @Param("to") Instant to);
 }
