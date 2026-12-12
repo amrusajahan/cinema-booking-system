@@ -36,4 +36,11 @@ public class Movie {
         this.description = description;
         this.durationMinutes = durationMinutes;
     }
+
+    @Column(name = "poster_key", length = 100)
+    private String posterKey;
+
+    public String getPosterKey() { return posterKey; }
+
+    public void changePoster(String posterKey) { this.posterKey = posterKey; }
 }

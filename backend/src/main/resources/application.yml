@@ -28,6 +28,11 @@ spring:
     caffeine:
       spec: maximumSize=500,expireAfterWrite=15s
 
+  servlet:
+    multipart:
+      max-file-size: 2MB        # Spring rejects bigger files before our code runs
+      max-request-size: 3MB
+
 server:
   port: 8080
 
@@ -47,6 +52,9 @@ app:
     premium-surcharge: 4.00
   scheduling:
     cleaning-buffer-minutes: 15
+  storage:
+    posters-dir: ${POSTERS_DIR:./data/posters}   # in production, point this at a mounted volume
+    max-poster-bytes: 2097152                    # 2 MB; our own check, in case the container limit is changed
 
 management:
   endpoints:

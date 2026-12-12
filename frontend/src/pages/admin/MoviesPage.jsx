@@ -6,6 +6,7 @@ import MovieFormModal from '../../components/admin/MovieFormModal';
 import PageHeader from '../../components/admin/PageHeader';
 import { useToast } from '../../components/admin/Toast';
 import { useAdminList } from '../../hooks/useAdminList';
+import Poster from "../../components/Poster.jsx";
 
 export default function MoviesPage() {
     const { items: movies, loading, error, reload } = useAdminList(listMovies);
@@ -17,9 +18,14 @@ export default function MoviesPage() {
 
     const closeForm = useCallback(() => setEditing(undefined), []);
 
-    function handleSaved(saved, wasEditing) {
+    function handleSaved(saved, wasEditing, posterError) {
         setEditing(undefined);
-        toast.success(wasEditing ? `Updated “${saved.title}”` : `Added “${saved.title}”`);
+        if (posterError) {
+            // The movie WAS saved; only the poster step failed.
+            toast.error(`Saved “${saved.title}”, but the poster wasn't updated: ${posterError.message} Edit the movie to try again.`);
+        } else {
+            toast.success(wasEditing ? `Updated “${saved.title}”` : `Added “${saved.title}”`);
+        }
         reload();
     }
 
@@ -64,8 +70,14 @@ export default function MoviesPage() {
                     {movies?.map((movie) => (
                         <tr key={movie.id} className="hover:bg-slate-800/30">
                             <td className="px-4 py-3">
-                                <p className="font-medium">{movie.title}</p>
-                                {movie.description && <p className="line-clamp-1 max-w-md text-xs text-slate-500">{movie.description}</p>}
+                                <div className="flex items-center gap-3">
+                                    <Poster url={movie.posterUrl} title={movie.title} seed={movie.id}
+                                            className="h-16 w-11 shrink-0 rounded-md" />
+                                    <div className="min-w-0">
+                                        <p className="font-medium">{movie.title}</p>
+                                        {movie.description && <p className="line-clamp-1 max-w-md text-xs text-slate-500">{movie.description}</p>}
+                                    </div>
+                                </div>
                             </td>
                             <td className="px-4 py-3 text-slate-400">{movie.durationMinutes} min</td>
                             <td className="px-4 py-3 text-right">

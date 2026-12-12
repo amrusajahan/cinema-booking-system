@@ -36,6 +36,17 @@ import com.example.cinema.showtime.AdminShowtimeService;
 import com.example.cinema.booking.AdminBookingService;
 import com.example.cinema.dashboard.DashboardService;
 import com.example.cinema.common.BadRequestException;
+import com.example.cinema.movie.PosterService;
+import com.example.cinema.movie.PosterStorage;
+import com.example.cinema.movie.MovieResponse;
+
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 @WebMvcTest   // web layer only: controllers + advice + CORS config. No DB, no real services.
 @Import({SecurityConfig.class, CorsConfig.class})   // load OUR rules, not Spring's lock-everything default
@@ -53,6 +64,8 @@ class ApiContractTest {
     @MockitoBean AdminShowtimeService adminShowtimeService;
     @MockitoBean AdminBookingService adminBookingService;
     @MockitoBean DashboardService dashboardService;   // import com.example.cinema.dashboard.DashboardService
+    @MockitoBean PosterService posterService;
+    @MockitoBean PosterStorage posterStorage;   // imports: com.example.cinema.movie.PosterService / PosterStorage / MovieResponse
 
     private static final String VALID_BODY = """
             {"showtimeId":1,"customerName":"Ana","customerEmail":"ana@example.com","seatIds":[1,2]}
@@ -323,5 +336,57 @@ class ApiContractTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    private static final String KEY = "0b0e1c2a-1111-4222-8333-444455556666.png";
+
+    @Test
+    void poster_isPublic_andCachedForever() throws Exception {
+        given(posterStorage.load(KEY)).willReturn(java.util.Optional.of(new ByteArrayResource(new byte[] {1, 2, 3})));
+
+        mockMvc.perform(get("/api/posters/" + KEY))   // note: no token
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")));
+    }
+
+    @Test
+    void unknownOrMalformedPoster_is404() throws Exception {
+        given(posterStorage.load(KEY)).willReturn(java.util.Optional.empty());
+        mockMvc.perform(get("/api/posters/" + KEY)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/posters/evil.exe")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void posterUpload_requiresTheAdminRole() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "p.png", "image/png", new byte[] {1});
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/movies/1/poster").file(file))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/movies/1/poster").file(file).with(jwt()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void posterUpload_asAdmin_returnsTheUpdatedMovie() throws Exception {
+        given(posterService.upload(eq(1L), any())).willReturn(
+                new MovieResponse(1L, "Dune", null, 155, "/api/posters/" + KEY));
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/movies/1/poster")
+                        .file(new MockMultipartFile("file", "p.png", "image/png", new byte[] {1}))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posterUrl").value("/api/posters/" + KEY));
+    }
+
+    @Test
+    void tooLargeUpload_returns413WithItsCode() throws Exception {
+        given(posterService.upload(eq(1L), any())).willThrow(new MaxUploadSizeExceededException(2_097_152));
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/movies/1/poster")
+                        .file(new MockMultipartFile("file", "p.png", "image/png", new byte[] {1}))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.code").value("FILE_TOO_LARGE"));
     }
 }

@@ -110,4 +110,11 @@ public class GlobalExceptionHandler {
         return respond(ApiError.of(HttpStatus.CONFLICT, "DATA_CONFLICT",
                 "This change conflicts with existing data. Refresh and try again.", req.getRequestURI()));
     }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTooLarge(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex, HttpServletRequest req) {
+        return respond(ApiError.of(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE",
+                "That file is too large. Please choose a smaller image.", req.getRequestURI()));
+    }
 }

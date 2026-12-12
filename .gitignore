@@ -1,6 +1,7 @@
 # Java / Maven
 backend/target/
 backend/.mvn/
+backend/data/
 *.class
 *.jar
 *.log

@@ -2,14 +2,7 @@ import { Link } from 'react-router-dom';
 import { useShowtimes } from '../hooks/useShowtimes';
 import ErrorBanner from '../components/ErrorBanner';
 import { formatDay, formatMoney, formatTime } from '../utils/format';
-
-// Full class names (not built dynamically) so Tailwind can detect them.
-const posterGradients = [
-    'from-indigo-500 to-purple-800',
-    'from-rose-500 to-orange-600',
-    'from-emerald-500 to-teal-800',
-    'from-sky-500 to-blue-800',
-];
+import Poster from "../components/Poster.jsx";
 
 function groupByMovie(showtimes) {
     const groups = new Map();
@@ -52,19 +45,20 @@ export default function ShowtimesPage() {
 
             <div className="grid gap-6 sm:grid-cols-2">
                 {showtimes && groupByMovie(showtimes).map(({ movie, showtimes: times }) => (
-                    <article key={movie.movieId} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 transition hover:border-slate-700">
-                        <div className={`flex h-40 items-end bg-linear-to-br p-5 ${posterGradients[movie.movieId % posterGradients.length]}`}>
-                            <h2 className="text-2xl font-bold drop-shadow">{movie.movieTitle}</h2>
-                        </div>
-                        <div className="space-y-4 p-5">
-                            <p className="text-sm text-slate-400">{movie.durationMinutes} min · {movie.hallName}</p>
+                    <article key={movie.movieId}
+                             className="flex overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 transition hover:border-slate-700">
+                        <Poster url={movie.posterUrl} title={movie.movieTitle} seed={movie.movieId}
+                                className="aspect-[2/3] w-28 shrink-0 sm:w-36" />
+
+                        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-5">
+                            <div>
+                                <h2 className="text-xl font-bold">{movie.movieTitle}</h2>
+                                <p className="text-sm text-slate-400">{movie.durationMinutes} min · {movie.hallName}</p>
+                            </div>
                             <div className="flex flex-wrap gap-2">
                                 {times.map((st) => (
-                                    <Link
-                                        key={st.id}
-                                        to={`/showtimes/${st.id}`}
-                                        className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-center transition hover:border-amber-400 hover:bg-slate-700"
-                                    >
+                                    <Link key={st.id} to={`/showtimes/${st.id}`}
+                                          className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-center transition hover:border-amber-400 hover:bg-slate-700">
                                         <span className="block text-xs text-slate-400">{formatDay(st.startsAt)}</span>
                                         <span className="block font-semibold">{formatTime(st.startsAt)}</span>
                                         <span className="block text-xs text-amber-300">{formatMoney(st.basePrice)}</span>

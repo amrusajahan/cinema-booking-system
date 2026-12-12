@@ -42,7 +42,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
                         // ---- public: what customers need ----
-                        .requestMatchers(HttpMethod.GET, "/api/ping", "/api/showtimes", "/api/showtimes/*/seats").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ping", "/api/showtimes", "/api/showtimes/*/seats",
+                                "/api/posters/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bookings", "/api/auth/login").permitAll()
                         // ---- admin only ----
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
